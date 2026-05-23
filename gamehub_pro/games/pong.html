@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><title>Pong</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
+body{background:linear-gradient(135deg,#0a0e1a,#1a2035);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh}
+canvas{background:#0a0e1a;border:3px solid #00d4ff;border-radius:12px;box-shadow:0 0 40px rgba(0,212,255,0.5)}
+.info{margin-top:15px;color:#8b95a8;font-size:13px}
+</style></head><body>
+<canvas id="c" width="500" height="350"></canvas>
+<div class="info">Move mouse or W/S to control left paddle. First to 7 wins!</div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+let p1,p2,ball,s1=0,s2=0,keys={};
+function init(){p1={y:140,h:60,s:6,up:false,dn:false};p2={y:140,h:60,s:5};ball={x:250,y:175,dx:Math.random()>0.5?4:-4,dy:Math.random()*4-2,r:7}}
+function tick(){
+  if(keys.w&&p1.y>0)p1.y-=p1.s;
+  if(keys.s&&p1.y<350-p1.h)p1.y+=p1.s;
+  // AI
+  const center=p2.y+p2.h/2;
+  if(center<ball.y-15)p2.y+=p2.s;
+  else if(center>ball.y+15)p2.y-=p2.s;
+  p2.y=Math.max(0,Math.min(350-p2.h,p2.y));
+  ball.x+=ball.dx;ball.y+=ball.dy;
+  if(ball.y<ball.r||ball.y>350-ball.r)ball.dy*=-1;
+  if(ball.x<20&&ball.y>p1.y&&ball.y<p1.y+p1.h){ball.dx=Math.abs(ball.dx)*1.05;ball.dy=(ball.y-(p1.y+p1.h/2))/5}
+  if(ball.x>480&&ball.y>p2.y&&ball.y<p2.y+p2.h){ball.dx=-Math.abs(ball.dx)*1.05;ball.dy=(ball.y-(p2.y+p2.h/2))/5}
+  if(ball.x<0){s2++;reset()}
+  if(ball.x>500){s1++;reset()}
+  draw();
+  if(s1>=7||s2>=7){alert(s1>=7?'🎉 You Win!':'AI Wins!');s1=0;s2=0}
+  requestAnimationFrame(tick);
+}
+function reset(){ball.x=250;ball.y=175;ball.dx=Math.random()>0.5?4:-4;ball.dy=Math.random()*4-2}
+function draw(){
+  x.fillStyle='#0a0e1a';x.fillRect(0,0,500,350);
+  x.strokeStyle='#22263d';x.setLineDash([8,8]);x.beginPath();x.moveTo(250,0);x.lineTo(250,350);x.stroke();x.setLineDash([]);
+  x.fillStyle='#00d4ff';x.shadowBlur=15;x.shadowColor='#00d4ff';x.fillRect(10,p1.y,8,p1.h);
+  x.fillStyle='#ff006e';x.shadowColor='#ff006e';x.fillRect(482,p2.y,8,p2.h);
+  x.fillStyle='#fff';x.shadowColor='#fff';x.beginPath();x.arc(ball.x,ball.y,ball.r,0,7);x.fill();
+  x.shadowBlur=0;x.font='bold 36px Arial';x.fillStyle='#00d4ff';x.fillText(s1,200,50);x.fillStyle='#ff006e';x.fillText(s2,280,50);
+}
+document.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true});
+document.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+c.addEventListener('mousemove',e=>{const r=c.getBoundingClientRect();p1.y=Math.max(0,Math.min(350-p1.h,e.clientY-r.top-p1.h/2))});
+init();tick();
+</script></body></html>

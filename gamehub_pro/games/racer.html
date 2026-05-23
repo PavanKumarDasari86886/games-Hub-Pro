@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><title>Speed Racer</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
+body{background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh}
+.hud{display:flex;gap:20px;margin-bottom:15px;font-weight:bold}
+canvas{border-radius:12px;box-shadow:0 0 40px rgba(251,86,7,0.5)}
+.info{margin-top:15px;color:#8b95a8;font-size:13px}
+</style></head><body>
+<div class="hud"><div>Score: <span id="score" style="color:#fb5607">0</span></div><div>Best: <span id="high" style="color:#ffbe0b">0</span></div></div>
+<canvas id="c" width="320" height="500"></canvas>
+<div class="info">Use ← → Arrow Keys to dodge cars</div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+let car,enemies,lines,score,speed,high=localStorage.getItem('racerHigh')||0,go;
+document.getElementById('high').textContent=high;
+function init(){car={x:140,y:400,w:40,h:60};enemies=[];lines=[0,125,250,375];score=0;speed=4;go=false}
+function spawn(){if(Math.random()<0.04){const lane=[60,150,240][Math.floor(Math.random()*3)];if(!enemies.some(e=>e.y<100&&Math.abs(e.x-lane)<50))enemies.push({x:lane,y:-60,w:40,h:60,c:['#ff006e','#00d4ff','#a29bfe','#00f5a0'][Math.floor(Math.random()*4)]})}}
+function tick(){
+  x.fillStyle='#2a2a3e';x.fillRect(0,0,320,500);
+  x.fillStyle='#444';x.fillRect(30,0,260,500);
+  x.fillStyle='#fff';lines.forEach((l,i)=>{x.fillRect(108,l,4,30);x.fillRect(208,l,4,30);lines[i]+=speed;if(lines[i]>500)lines[i]=-30});
+  x.fillStyle='#ffbe0b';x.fillRect(28,0,4,500);x.fillRect(288,0,4,500);
+  if(!go){
+    spawn();
+    enemies.forEach(e=>e.y+=speed);
+    enemies=enemies.filter(e=>e.y<540);
+    enemies.forEach(e=>{
+      if(car.x<e.x+e.w&&car.x+car.w>e.x&&car.y<e.y+e.h&&car.y+car.h>e.y)go=true;
+    });
+    score++;document.getElementById('score').textContent=score;
+    if(score%500===0)speed+=0.5;
+  }
+  // enemies
+  enemies.forEach(e=>{x.fillStyle=e.c;x.fillRect(e.x,e.y,e.w,e.h);x.fillStyle='#222';x.fillRect(e.x+4,e.y+8,32,15);x.fillRect(e.x+4,e.y+37,32,15)});
+  // player car
+  x.fillStyle='#fb5607';x.fillRect(car.x,car.y,car.w,car.h);
+  x.fillStyle='#1a2035';x.fillRect(car.x+4,car.y+8,32,15);x.fillRect(car.x+4,car.y+37,32,15);
+  x.fillStyle='#ffbe0b';x.fillRect(car.x+2,car.y,4,6);x.fillRect(car.x+34,car.y,4,6);
+  if(go){
+    x.fillStyle='rgba(0,0,0,0.7)';x.fillRect(0,150,320,200);
+    x.fillStyle='#ff006e';x.font='bold 32px Arial';x.textAlign='center';x.fillText('CRASH!',160,210);
+    x.fillStyle='#fff';x.font='20px Arial';x.fillText('Score: '+score,160,250);
+    if(score>high){high=score;localStorage.setItem('racerHigh',high);document.getElementById('high').textContent=high;x.fillStyle='#ffbe0b';x.fillText('🏆 New Best!',160,280)}
+    x.fillStyle='#00f5a0';x.font='16px Arial';x.fillText('Press SPACE to restart',160,320);
+  }
+  requestAnimationFrame(tick);
+}
+document.addEventListener('keydown',e=>{
+  if(go&&e.code==='Space'){init();return}
+  if(e.key==='ArrowLeft'&&car.x>40)car.x-=80;
+  if(e.key==='ArrowRight'&&car.x<200)car.x+=80;
+});
+init();tick();
+</script></body></html>

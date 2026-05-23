@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><title>Flappy Bird</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
+body{background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;overflow:hidden}
+canvas{border-radius:12px;box-shadow:0 0 40px rgba(255,190,11,0.5);cursor:pointer}
+.info{margin-top:15px;color:#8b95a8;font-size:13px}
+</style></head><body>
+<canvas id="c" width="400" height="600"></canvas>
+<div class="info">Click or press SPACE to flap</div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+let bird,pipes,score,high=localStorage.getItem('flappyHigh')||0,gameOver,started;
+function init(){bird={x:80,y:300,v:0,r:14};pipes=[];score=0;gameOver=false;started=false;for(let i=0;i<3;i++)addPipe(400+i*200)}
+function addPipe(x){const gap=140;const top=50+Math.random()*(600-gap-150);pipes.push({x,top,bottom:top+gap,passed:false})}
+function tick(){
+  x.fillStyle='#70c5ce';x.fillRect(0,0,400,600);
+  // clouds
+  x.fillStyle='rgba(255,255,255,0.5)';for(let i=0;i<5;i++){x.beginPath();x.arc(((Date.now()/30)+i*100)%450-50,80+i*40,20,0,7);x.fill()}
+  if(started&&!gameOver){bird.v+=0.5;bird.y+=bird.v;if(bird.y>586||bird.y<0)gameOver=true}
+  pipes.forEach(p=>{
+    if(started&&!gameOver)p.x-=2.5;
+    x.fillStyle='#5eaa3a';x.fillRect(p.x,0,52,p.top);x.fillRect(p.x,p.bottom,52,600-p.bottom);
+    x.fillStyle='#4a8b2e';x.fillRect(p.x-3,p.top-20,58,20);x.fillRect(p.x-3,p.bottom,58,20);
+    if(!p.passed&&p.x<bird.x){p.passed=true;if(started)score++;if(score>high){high=score;localStorage.setItem('flappyHigh',high)}}
+    if(bird.x+bird.r>p.x&&bird.x-bird.r<p.x+52&&(bird.y-bird.r<p.top||bird.y+bird.r>p.bottom))gameOver=true;
+  });
+  pipes=pipes.filter(p=>p.x>-60);
+  if(pipes[pipes.length-1].x<250)addPipe(pipes[pipes.length-1].x+200);
+  // bird
+  x.save();x.translate(bird.x,bird.y);x.rotate(Math.min(Math.PI/4,bird.v*0.05));
+  x.fillStyle='#ffbe0b';x.beginPath();x.arc(0,0,bird.r,0,7);x.fill();
+  x.fillStyle='#fb5607';x.beginPath();x.moveTo(bird.r-2,0);x.lineTo(bird.r+8,-3);x.lineTo(bird.r+8,3);x.fill();
+  x.fillStyle='#fff';x.beginPath();x.arc(4,-4,4,0,7);x.fill();x.fillStyle='#000';x.beginPath();x.arc(5,-4,2,0,7);x.fill();
+  x.restore();
+  // score
+  x.fillStyle='#fff';x.font='bold 36px Arial';x.textAlign='center';x.strokeStyle='#000';x.lineWidth=3;
+  x.strokeText(score,200,60);x.fillText(score,200,60);
+  if(!started){x.font='bold 22px Arial';x.fillText('Click to Start',200,300);x.font='14px Arial';x.fillText('High Score: '+high,200,330)}
+  if(gameOver){x.fillStyle='rgba(0,0,0,0.6)';x.fillRect(0,0,400,600);x.fillStyle='#fff';x.font='bold 40px Arial';x.fillText('Game Over',200,260);x.font='24px Arial';x.fillText('Score: '+score,200,310);x.fillText('Best: '+high,200,345);x.font='18px Arial';x.fillText('Click to restart',200,400)}
+  requestAnimationFrame(tick);
+}
+function flap(){if(gameOver){init();return}started=true;bird.v=-8}
+c.onclick=flap;
+document.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();flap()}});
+init();tick();
+</script></body></html>

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><title>Brick Breaker</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
+body{background:linear-gradient(135deg,#0a0e1a,#1a2035);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh}
+.hud{display:flex;gap:20px;margin-bottom:15px;font-weight:bold}
+canvas{background:#0a0e1a;border:3px solid #ff006e;border-radius:12px;box-shadow:0 0 40px rgba(255,0,110,0.5)}
+.info{margin-top:15px;color:#8b95a8;font-size:13px}
+</style></head><body>
+<div class="hud"><div>Score: <span id="score" style="color:#ff006e">0</span></div><div>Lives: <span id="lives" style="color:#00f5a0">3</span></div></div>
+<canvas id="c" width="480" height="380"></canvas>
+<div class="info">Use Arrow Keys or Mouse to move paddle</div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+let ball,paddle,bricks,score,lives,rl=5,cl=8,bw=50,bh=15,bp=10;
+function init(){
+  ball={x:240,y:300,dx:3,dy:-3,r:8};
+  paddle={x:200,w:80,h:10,s:7,l:false,r:false};
+  score=0;lives=3;bricks=[];
+  for(let r=0;r<rl;r++)for(let col=0;col<cl;col++)bricks.push({x:col*(bw+bp)+30,y:r*(bh+bp)+30,alive:1,c:['#ff006e','#ffbe0b','#00f5a0','#00d4ff','#a29bfe'][r]});
+  updateHUD();
+}
+function updateHUD(){document.getElementById('score').textContent=score;document.getElementById('lives').textContent=lives}
+function draw(){
+  x.fillStyle='#0a0e1a';x.fillRect(0,0,480,380);
+  bricks.forEach(b=>{if(b.alive){x.fillStyle=b.c;x.shadowBlur=8;x.shadowColor=b.c;x.fillRect(b.x,b.y,bw,bh);x.shadowBlur=0}});
+  const grd=x.createLinearGradient(paddle.x,0,paddle.x+paddle.w,0);grd.addColorStop(0,'#6c5ce7');grd.addColorStop(1,'#00d4ff');x.fillStyle=grd;x.fillRect(paddle.x,360,paddle.w,paddle.h);
+  x.fillStyle='#fff';x.shadowBlur=15;x.shadowColor='#fff';x.beginPath();x.arc(ball.x,ball.y,ball.r,0,7);x.fill();x.shadowBlur=0;
+}
+function tick(){
+  if(paddle.l&&paddle.x>0)paddle.x-=paddle.s;
+  if(paddle.r&&paddle.x<480-paddle.w)paddle.x+=paddle.s;
+  ball.x+=ball.dx;ball.y+=ball.dy;
+  if(ball.x<ball.r||ball.x>480-ball.r)ball.dx*=-1;
+  if(ball.y<ball.r)ball.dy*=-1;
+  if(ball.y>360&&ball.x>paddle.x&&ball.x<paddle.x+paddle.w){ball.dy=-Math.abs(ball.dy);ball.dx=8*((ball.x-(paddle.x+paddle.w/2))/paddle.w)}
+  if(ball.y>380){lives--;updateHUD();if(lives<=0){alert('Game Over! Score: '+score);init()}else{ball.x=240;ball.y=300;ball.dx=3;ball.dy=-3}}
+  bricks.forEach(b=>{if(b.alive&&ball.x>b.x&&ball.x<b.x+bw&&ball.y>b.y&&ball.y<b.y+bh){ball.dy*=-1;b.alive=0;score+=10;updateHUD()}});
+  if(bricks.every(b=>!b.alive)){alert('🎉 You Win! Score: '+score);init()}
+  draw();requestAnimationFrame(tick);
+}
+document.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')paddle.l=true;if(e.key==='ArrowRight')paddle.r=true});
+document.addEventListener('keyup',e=>{if(e.key==='ArrowLeft')paddle.l=false;if(e.key==='ArrowRight')paddle.r=false});
+c.addEventListener('mousemove',e=>{const r=c.getBoundingClientRect();paddle.x=Math.max(0,Math.min(480-paddle.w,e.clientX-r.left-paddle.w/2))});
+init();tick();
+</script></body></html>

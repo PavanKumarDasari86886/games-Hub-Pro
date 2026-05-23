@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><title>Space Shooter</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
+body{background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh}
+.hud{display:flex;gap:20px;margin-bottom:15px;font-weight:bold}
+canvas{border-radius:12px;box-shadow:0 0 40px rgba(114,9,183,0.6)}
+.info{margin-top:15px;color:#8b95a8;font-size:13px}
+</style></head><body>
+<div class="hud"><div>Score: <span id="score" style="color:#a29bfe">0</span></div><div>Lives: <span id="lives" style="color:#ff006e">3</span></div></div>
+<canvas id="c" width="450" height="550"></canvas>
+<div class="info">← → to move, SPACE to shoot</div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+let ship,bullets,enemies,stars,score,lives,keys={},lastShot=0,over;
+function init(){ship={x:215,y:480,w:30,h:30};bullets=[];enemies=[];stars=[];score=0;lives=3;over=false;for(let i=0;i<50;i++)stars.push({x:Math.random()*450,y:Math.random()*550,s:Math.random()*2+0.5});updateHUD()}
+function updateHUD(){document.getElementById('score').textContent=score;document.getElementById('lives').textContent=lives}
+function spawn(){if(Math.random()<0.025)enemies.push({x:Math.random()*410+20,y:-30,w:28,h:28,s:1.5+Math.random()*1.5,c:['#ff006e','#ffbe0b','#00f5a0'][Math.floor(Math.random()*3)]})}
+function tick(){
+  x.fillStyle='#0a0e1a';x.fillRect(0,0,450,550);
+  // stars
+  stars.forEach(s=>{x.fillStyle='rgba(255,255,255,'+s.s/2+')';x.fillRect(s.x,s.y,1.5,1.5);s.y+=s.s;if(s.y>550){s.y=0;s.x=Math.random()*450}});
+  if(!over){
+    if(keys.ArrowLeft&&ship.x>0)ship.x-=6;
+    if(keys.ArrowRight&&ship.x<420)ship.x+=6;
+    if(keys.Space&&Date.now()-lastShot>180){bullets.push({x:ship.x+13,y:ship.y});lastShot=Date.now()}
+    spawn();
+    bullets.forEach(b=>b.y-=8);bullets=bullets.filter(b=>b.y>-10);
+    enemies.forEach(e=>e.y+=e.s);
+    // collisions
+    enemies.forEach(e=>{
+      bullets.forEach(b=>{if(b.x>e.x&&b.x<e.x+e.w&&b.y>e.y&&b.y<e.y+e.h){e.dead=true;b.dead=true;score+=10;updateHUD()}});
+      if(e.x<ship.x+ship.w&&e.x+e.w>ship.x&&e.y<ship.y+ship.h&&e.y+e.h>ship.y){e.dead=true;lives--;updateHUD();if(lives<=0)over=true}
+      if(e.y>550)e.dead=true;
+    });
+    enemies=enemies.filter(e=>!e.dead);bullets=bullets.filter(b=>!b.dead);
+  }
+  // bullets
+  bullets.forEach(b=>{x.fillStyle='#00f5a0';x.shadowBlur=10;x.shadowColor='#00f5a0';x.fillRect(b.x-2,b.y,4,12);x.shadowBlur=0});
+  // enemies
+  enemies.forEach(e=>{x.fillStyle=e.c;x.shadowBlur=8;x.shadowColor=e.c;x.beginPath();x.moveTo(e.x+e.w/2,e.y);x.lineTo(e.x+e.w,e.y+e.h);x.lineTo(e.x,e.y+e.h);x.closePath();x.fill();x.shadowBlur=0});
+  // ship
+  x.fillStyle='#a29bfe';x.shadowBlur=15;x.shadowColor='#a29bfe';x.beginPath();x.moveTo(ship.x+15,ship.y);x.lineTo(ship.x+ship.w,ship.y+ship.h);x.lineTo(ship.x,ship.y+ship.h);x.closePath();x.fill();
+  x.fillStyle='#ff006e';x.fillRect(ship.x+12,ship.y+ship.h,6,8);
+  x.shadowBlur=0;
+  if(over){x.fillStyle='rgba(0,0,0,0.75)';x.fillRect(0,200,450,150);x.fillStyle='#ff006e';x.font='bold 36px Arial';x.textAlign='center';x.fillText('GAME OVER',225,250);x.fillStyle='#fff';x.font='20px Arial';x.fillText('Score: '+score,225,285);x.fillStyle='#00f5a0';x.font='14px Arial';x.fillText('Press ENTER to restart',225,320)}
+  requestAnimationFrame(tick);
+}
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space')e.preventDefault();if(over&&e.code==='Enter')init()});
+document.addEventListener('keyup',e=>{keys[e.code]=false});
+init();tick();
+</script></body></html>
